@@ -12,7 +12,7 @@ class Mailer(Protocol):
 
 
 class SmtpMailer:
-    def __init__(self, host: str, port: int, sender: str, timeout: float = 5.0):
+    def __init__(self, host: str, port: int, sender: str, timeout: float = 10.0):
         self.host = host
         self.port = port
         self.sender = sender
@@ -24,8 +24,17 @@ class SmtpMailer:
         msg["To"] = to
         msg["Subject"] = "MiniBank: notificación de su cuenta"
         msg.set_content(message)
-        with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
+        smtp = smtplib.SMTP(self.host, self.port, timeout=self.timeout)
+        try:
             smtp.send_message(msg)
+        except BaseException:
+            smtp.close()
+            raise
+        # El servidor ya aceptó el mensaje: un fallo al cerrar no significa que no se entregó.
+        try:
+            smtp.quit()
+        except (smtplib.SMTPException, OSError):
+            smtp.close()
 
 
 class FakeMailer:

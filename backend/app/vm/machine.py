@@ -13,6 +13,7 @@ Garantías:
 """
 from __future__ import annotations
 
+import logging
 import operator
 import uuid
 from dataclasses import dataclass, field
@@ -23,6 +24,8 @@ from ..compiler.symbol_table import AccountSymbol
 from ..db.repository import Repository, RepositoryError, UnitOfWork
 from ..services.mailer import Mailer
 from .effects import EffectQueue
+
+log = logging.getLogger(__name__)
 
 _COMPARATORS = {
     ">": operator.gt, "<": operator.lt, ">=": operator.ge,
@@ -145,7 +148,8 @@ class VirtualMachine:
                     eff.estado_envio = "ENVIADO"
                 except Exception as exc:  # noqa: BLE001 - cualquier fallo SMTP
                     eff.estado_envio = "FALLIDO"
-                    eff.error = str(exc)
+                    eff.error = str(exc) or type(exc).__name__
+                    log.warning("no se pudo enviar el correo a %s: %r", eff.destinatario, exc)
             else:
                 eff.estado_envio = "ENVIADO"
             try:
